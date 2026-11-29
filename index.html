@@ -10,7 +10,7 @@
     body { margin: 0; }
     main { max-width: 760px; margin: auto; padding: 2rem 1rem 4rem; }
     h1 { margin-bottom: .35rem; font-size: clamp(2rem, 6vw, 3rem); }
-    .intro, .help { color: #50665d; line-height: 1.5; }
+    .intro { color: #50665d; line-height: 1.5; }
     .panel { background: white; border: 1px solid #dce8df; border-radius: 1rem; padding: 1.25rem; margin-top: 1.2rem; box-shadow: 0 8px 24px #2643340d; }
     button { font: inherit; border-radius: .6rem; padding: .7rem 1rem; }
     button { border: 1px solid #17785c; background: #17785c; color: white; font-weight: 700; cursor: pointer; }
@@ -27,7 +27,6 @@
     .status { min-height: 1.5em; margin: .8rem 0 0; font-size: .9rem; color: #50665d; }
     .warning { color: #9a4d16; }
     .error { color: #a12727; }
-    .help { font-size: .9rem; }
     .choices { display: grid; gap: .75rem; }
     .choices button { text-align: left; }
     .home-choices { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
@@ -99,7 +98,6 @@
       </div>
       <p id="feedback" class="status" role="status" aria-live="polite"><span id="feedback-icon" aria-hidden="true"></span><span id="feedback-text"></span></p>
     </section>
-    <p id="help" class="help" hidden>In listening mode, short answers have no English translation in the source. For best results, serve this page from localhost.</p>
   </main>
   <script>
     // Data extracted from the supplied Word document.
@@ -117,7 +115,6 @@
     const modulesHeading = document.querySelector("#modules-heading");
     const practiceControls = document.querySelector("#practice-controls");
     const moduleTitle = document.querySelector("#module-title");
-    const help = document.querySelector("#help");
     const startButton = document.querySelector("#start");
     const pauseButton = document.querySelector("#pause");
     const nextButton = document.querySelector("#next");
@@ -493,7 +490,6 @@
       practiceControls.hidden = true;
       listeningCard.hidden = true;
       orderCard.hidden = true;
-      help.hidden = true;
       moduleList.replaceChildren();
       sections.forEach((section, index) => {
         if (mode === "order" && section.entries.length !== 50) return;
@@ -509,7 +505,6 @@
           listeningControls.hidden = mode === "order";
           listeningCard.hidden = mode === "order";
           orderCard.hidden = mode !== "order";
-          help.hidden = false;
           moduleTitle.textContent = section.name;
           intro.textContent = mode === "order"
             ? "Read the English question and put the Danish words in order."
