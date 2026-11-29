@@ -12,13 +12,11 @@
     h1 { margin-bottom: .35rem; font-size: clamp(2rem, 6vw, 3rem); }
     .intro, .help { color: #50665d; line-height: 1.5; }
     .panel { background: white; border: 1px solid #dce8df; border-radius: 1rem; padding: 1.25rem; margin-top: 1.2rem; box-shadow: 0 8px 24px #2643340d; }
-    label { display: block; font-weight: 700; margin-bottom: .5rem; }
-    select, button { font: inherit; border-radius: .6rem; padding: .7rem 1rem; }
-    select { width: 100%; background: white; border: 1px solid #aebfb4; color: inherit; }
+    button { font: inherit; border-radius: .6rem; padding: .7rem 1rem; }
     button { border: 1px solid #17785c; background: #17785c; color: white; font-weight: 700; cursor: pointer; }
     button.secondary { background: white; color: #176e55; }
     button:disabled { opacity: .5; cursor: not-allowed; }
-    button:focus-visible, select:focus-visible { outline: 3px solid #e6a739; outline-offset: 3px; }
+    button:focus-visible { outline: 3px solid #e6a739; outline-offset: 3px; }
     .controls { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
     .card { min-height: 190px; display: flex; flex-direction: column; justify-content: center; }
     .eyebrow { color: #487365; text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; font-weight: 800; }
@@ -28,7 +26,10 @@
     .warning { color: #9a4d16; }
     .error { color: #a12727; }
     .help { font-size: .9rem; }
-    .field + .field { margin-top: 1rem; }
+    .choices { display: grid; gap: .75rem; }
+    .choices button { text-align: left; }
+    .home-choices { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+    .home-choices button { text-align: center; padding: 1.4rem; font-size: 1.2rem; }
     .words { display: flex; flex-wrap: wrap; gap: .5rem; min-height: 3.2rem; padding: .6rem; border: 1px dashed #aebfb4; border-radius: .6rem; }
     .words button { padding: .45rem .7rem; }
     .word-label { margin: 1rem 0 .4rem; font-size: .9rem; font-weight: 700; }
@@ -40,19 +41,21 @@
 <body>
   <main>
     <h1>Danish practice</h1>
-    <p id="intro" class="intro">Choose a section, then listen. Each entry is spoken twice before the next one is drawn.</p>
-    <section class="panel" aria-label="Practice controls">
-      <div class="field">
-        <label for="mode">Practice mode</label>
-        <select id="mode">
-          <option value="listening">Listen twice</option>
-          <option value="order">Put the Danish words in order</option>
-        </select>
+    <section id="home" class="panel" aria-label="Choose a practice mode">
+      <div class="choices home-choices">
+        <button id="choose-listen" type="button">Listen</button>
+        <button id="choose-practice" type="button">Practice</button>
       </div>
-      <div class="field">
-        <label for="section">Section</label>
-        <select id="section"></select>
-      </div>
+    </section>
+    <section id="modules" class="panel" aria-labelledby="modules-heading" hidden>
+      <button id="back-home" class="secondary" type="button" aria-label="Back to home">Back</button>
+      <h2 id="modules-heading" tabindex="-1">Choose a module</h2>
+      <div id="module-list" class="choices"></div>
+    </section>
+    <section id="practice-controls" class="panel" aria-label="Practice controls" hidden>
+      <button id="back-modules" class="secondary" type="button" aria-label="Back to modules">Back</button>
+      <h2 id="module-title" tabindex="-1"></h2>
+      <p id="intro" class="intro"></p>
       <div id="listening-controls" class="controls">
         <button id="start" type="button">Start listening</button>
         <button id="pause" class="secondary" type="button" disabled>Pause</button>
@@ -61,7 +64,7 @@
       <p id="voice-status" class="status" role="status" aria-live="polite">Preparing audio…</p>
       <p id="cache-warning" class="status warning" role="status" hidden></p>
     </section>
-    <section id="listening-card" class="panel card" aria-label="Current entry" aria-live="polite">
+    <section id="listening-card" class="panel card" aria-label="Current entry" aria-live="polite" hidden>
       <span id="progress" class="eyebrow">Ready to practise</span>
       <p id="danish" class="danish" lang="da">Choose a section and press Start listening.</p>
       <p id="english" class="english"></p>
@@ -82,7 +85,7 @@
       </div>
       <p id="feedback" class="status" role="status" aria-live="polite"></p>
     </section>
-    <p class="help">Word order uses the six 50-question sections. In listening mode, short answers have no English translation in the source. For best results, serve this page from localhost.</p>
+    <p id="help" class="help" hidden>In listening mode, short answers have no English translation in the source. For best results, serve this page from localhost.</p>
   </main>
   <script>
     // Data extracted from the supplied Word document.
@@ -94,8 +97,13 @@
     const VOICE = "da_DK-talesyntese-medium";
     const CACHE_NAME = "danish-module-1-piper-da-dk-talesyntese-medium-v1";
     const MODEL_SIZE = 63201294;
-    const modeSelect = document.querySelector("#mode");
-    const sectionSelect = document.querySelector("#section");
+    const home = document.querySelector("#home");
+    const modules = document.querySelector("#modules");
+    const moduleList = document.querySelector("#module-list");
+    const modulesHeading = document.querySelector("#modules-heading");
+    const practiceControls = document.querySelector("#practice-controls");
+    const moduleTitle = document.querySelector("#module-title");
+    const help = document.querySelector("#help");
     const startButton = document.querySelector("#start");
     const pauseButton = document.querySelector("#pause");
     const nextButton = document.querySelector("#next");
@@ -118,6 +126,8 @@
     const feedback = document.querySelector("#feedback");
     let enginePromise;
     let preparation;
+    let mode = "listening";
+    let sectionIndex = 0;
     let generationQueue = Promise.resolve();
     let runId = 0;
     let playing = false;
@@ -257,11 +267,11 @@
 
     function resetSection() {
       stop();
-      deck = shuffle(sections[Number(sectionSelect.value)].entries);
+      deck = shuffle(sections[sectionIndex].entries);
       current = null;
       completed = 0;
       checkButton.disabled = false;
-      if (modeSelect.value === "order") {
+      if (mode === "order") {
         drawOrder();
         return;
       }
@@ -282,7 +292,7 @@
         english.textContent = "Press Start listening to practise this section again.";
         return false;
       }
-      progress.textContent = `Entry ${completed + 1} of ${sections[Number(sectionSelect.value)].entries.length}`;
+      progress.textContent = `Entry ${completed + 1} of ${sections[sectionIndex].entries.length}`;
       danish.lang = "da";
       danish.textContent = current.da;
       english.textContent = current.en || "No English translation in the source.";
@@ -355,7 +365,7 @@
         renderWords();
         return;
       }
-      orderProgress.textContent = `Question ${completed + 1} of ${sections[Number(sectionSelect.value)].entries.length}`;
+      orderProgress.textContent = `Question ${completed + 1} of ${sections[sectionIndex].entries.length}`;
       orderQuestion.textContent = current.en;
       tokens = current.da.trim().split(/\s+/);
       available = shuffle(tokens.map((_, index) => index));
@@ -442,30 +452,57 @@
       }
     }
 
-    sections.forEach((section, index) => {
-      const option = document.createElement("option");
-      option.value = index;
-      option.textContent = `${section.name} (${section.entries.length})`;
-      sectionSelect.append(option);
-    });
-    modeSelect.addEventListener("change", () => {
-      const ordering = modeSelect.value === "order";
-      listeningControls.hidden = ordering;
-      listeningCard.hidden = ordering;
-      orderCard.hidden = !ordering;
-      intro.textContent = ordering
-        ? "Read the English question and put the Danish words in order."
-        : "Choose a section, then listen. Each entry is spoken twice before the next one is drawn.";
-      [...sectionSelect.options].forEach((option, index) => {
-        option.disabled = ordering && sections[index].entries.length !== 50;
-        option.hidden = option.disabled;
+    function showModules() {
+      stop();
+      home.hidden = true;
+      modules.hidden = false;
+      practiceControls.hidden = true;
+      listeningCard.hidden = true;
+      orderCard.hidden = true;
+      help.hidden = true;
+      moduleList.replaceChildren();
+      sections.forEach((section, index) => {
+        if (mode === "order" && section.entries.length !== 50) return;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "secondary";
+        button.textContent = `${section.name} (${section.entries.length})`;
+        button.addEventListener("click", () => {
+          sectionIndex = index;
+          modules.hidden = true;
+          practiceControls.hidden = false;
+          listeningControls.hidden = mode === "order";
+          listeningCard.hidden = mode === "order";
+          orderCard.hidden = mode !== "order";
+          help.hidden = false;
+          moduleTitle.textContent = section.name;
+          intro.textContent = mode === "order"
+            ? "Read the English question and put the Danish words in order."
+            : "Each entry is spoken twice before the next one is drawn.";
+          if (!voiceStatus.classList.contains("error") && preparation) status("");
+          resetSection();
+          moduleTitle.focus();
+        });
+        moduleList.append(button);
       });
-      if (sectionSelect.selectedOptions[0].disabled) sectionSelect.value = "0";
-      checkButton.disabled = false;
-      status("");
-      resetSection();
+      modulesHeading.focus();
+    }
+
+    document.querySelector("#choose-listen").addEventListener("click", () => {
+      mode = "listening";
+      showModules();
     });
-    sectionSelect.addEventListener("change", resetSection);
+    document.querySelector("#choose-practice").addEventListener("click", () => {
+      mode = "order";
+      showModules();
+    });
+    document.querySelector("#back-modules").addEventListener("click", showModules);
+    document.querySelector("#back-home").addEventListener("click", () => {
+      stop();
+      modules.hidden = true;
+      home.hidden = false;
+      document.querySelector(mode === "order" ? "#choose-practice" : "#choose-listen").focus();
+    });
     speakButton.addEventListener("click", speakCurrent);
     checkButton.addEventListener("click", checkAnswer);
     restartButton.addEventListener("click", resetSection);
@@ -480,7 +517,6 @@
       if (current) { completed++; current = null; }
       if (draw() && wasPlaying) run();
     });
-    resetSection();
     prepareVoice().catch(() => {});
   </script>
 </body>
