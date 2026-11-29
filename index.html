@@ -17,6 +17,7 @@
     button.secondary { background: white; color: #176e55; }
     button:disabled { opacity: .5; cursor: not-allowed; }
     button:focus-visible, input:focus-visible { outline: 3px solid #e6a739; outline-offset: 3px; }
+    .button-icon { display: inline-block; margin-right: .4rem; line-height: 1; }
     .controls { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
     .speed-control { flex-basis: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; }
     .speed-control input { width: min(100%, 220px); accent-color: #17785c; }
@@ -43,11 +44,12 @@
     .question { font-size: clamp(1.2rem, 3.5vw, 1.75rem); line-height: 1.35; }
     .play-button { display: inline-flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem; padding: 0; margin-left: .4rem; vertical-align: middle; border-radius: 50%; font-size: 1rem; }
     .answer-controls { align-items: center; flex-wrap: nowrap; gap: .4rem; }
-    .answer-controls button { padding: .7rem .6rem; }
-    #feedback { display: flex; align-items: center; gap: .3rem; margin: 0; font-weight: 700; font-size: .95rem; }
+    .answer-controls button { padding: .7rem .4rem; font-size: .9rem; }
+    .answer-controls .button-icon { margin-right: .2rem; }
+    #feedback { display: flex; align-items: center; gap: .2rem; margin: 0; font-weight: 700; font-size: .9rem; white-space: nowrap; }
     #feedback.correct { color: #176e55; }
     #feedback.incorrect { color: #a12727; }
-    #feedback-icon:not(:empty) { display: inline-flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border: 2px solid currentColor; border-radius: 50%; font-size: 1.2rem; line-height: 1; }
+    #feedback-icon:not(:empty) { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 1.4rem; height: 1.4rem; border: 2px solid currentColor; border-radius: 50%; font-size: 1rem; line-height: 1; }
     [hidden] { display: none !important; }
     @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
   </style>
@@ -57,25 +59,25 @@
     <h1>Danish practice</h1>
     <section id="home" class="panel" aria-label="Choose a practice mode">
       <div class="choices home-choices">
-        <button id="choose-listen" type="button">Listen</button>
-        <button id="choose-practice" type="button">Practice</button>
+        <button id="choose-listen" type="button"><span class="button-icon" aria-hidden="true">🎧</span>Listen</button>
+        <button id="choose-practice" type="button"><span class="button-icon" aria-hidden="true">✎</span>Practice</button>
       </div>
     </section>
     <section id="modules" class="panel" aria-labelledby="modules-heading" hidden>
-      <button id="back-home" class="secondary" type="button" aria-label="Back to home">Back</button>
+      <button id="back-home" class="secondary" type="button" aria-label="Back to home"><span class="button-icon" aria-hidden="true">←</span>Back</button>
       <h2 id="modules-heading" tabindex="-1">Choose a module</h2>
       <div id="module-list" class="choices"></div>
     </section>
     <section id="practice-controls" class="panel" aria-label="Practice controls" hidden>
       <div class="module-header">
-        <button id="back-modules" class="secondary" type="button" aria-label="Back to modules">Back</button>
+        <button id="back-modules" class="secondary" type="button" aria-label="Back to modules"><span class="button-icon" aria-hidden="true">←</span>Back</button>
         <h2 id="module-title" tabindex="-1"></h2>
       </div>
       <p id="intro" class="intro"></p>
       <div id="listening-controls" class="controls">
-        <button id="start" type="button">Start listening</button>
-        <button id="pause" class="secondary" type="button" disabled>Pause</button>
-        <button id="next" class="secondary" type="button" disabled>Next</button>
+        <button id="start" type="button"><span class="button-icon" aria-hidden="true">▶</span>Start listening</button>
+        <button id="pause" class="secondary" type="button" disabled><span class="button-icon" aria-hidden="true">Ⅱ</span>Pause</button>
+        <button id="next" class="secondary" type="button" disabled><span class="button-icon" aria-hidden="true">→</span>Next</button>
         <div class="speed-control">
           <label for="speed">Speed: <output id="speed-value" for="speed">1×</output></label>
           <input id="speed" type="range" min="0.2" max="1" step="0.1" value="1" aria-valuetext="1 times">
@@ -100,10 +102,10 @@
       <p class="word-label" id="available-label">Select the words in order</p>
       <div id="available-words" class="words" role="group" aria-labelledby="available-label" lang="da"></div>
       <div class="controls answer-controls">
-        <button id="check" type="button">Check</button>
-        <button id="order-next" class="secondary" type="button">Next</button>
+        <button id="check" type="button"><span class="button-icon" aria-hidden="true">✓</span>Check</button>
+        <button id="order-next" class="secondary" type="button"><span class="button-icon" aria-hidden="true">→</span>Next</button>
         <p id="feedback" class="status" role="status" aria-live="polite"><span id="feedback-icon" aria-hidden="true"></span><span id="feedback-text"></span></p>
-        <button id="restart" class="secondary" type="button" hidden>Start again</button>
+        <button id="restart" class="secondary" type="button" hidden><span class="button-icon" aria-hidden="true">↻</span>Start again</button>
       </div>
     </section>
   </main>
@@ -542,7 +544,11 @@
         const button = document.createElement("button");
         button.type = "button";
         button.className = "secondary";
-        button.textContent = `${section.name} (${section.entries.length})`;
+        const icon = document.createElement("span");
+        icon.className = "button-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = "▸";
+        button.append(icon, document.createTextNode(`${section.name} (${section.entries.length})`));
         button.addEventListener("click", () => {
           sectionIndex = index;
           modules.hidden = true;
