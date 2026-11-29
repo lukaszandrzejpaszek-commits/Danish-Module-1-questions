@@ -39,12 +39,15 @@
     .words { display: flex; flex-wrap: wrap; gap: .5rem; min-height: 3.2rem; padding: .6rem; border: 1px dashed #aebfb4; border-radius: .6rem; }
     .words button { padding: .45rem .7rem; }
     .word-label { margin: 1rem 0 .4rem; font-size: .9rem; font-weight: 700; }
+    .question-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
     .question { font-size: clamp(1.2rem, 3.5vw, 1.75rem); line-height: 1.35; }
     .play-button { display: inline-flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem; padding: 0; margin-left: .4rem; vertical-align: middle; border-radius: 50%; font-size: 1rem; }
-    #feedback { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.1rem; }
+    .answer-controls { align-items: center; flex-wrap: nowrap; gap: .4rem; }
+    .answer-controls button { padding: .7rem .6rem; }
+    #feedback { display: flex; align-items: center; gap: .3rem; margin: 0; font-weight: 700; font-size: .95rem; }
     #feedback.correct { color: #176e55; }
     #feedback.incorrect { color: #a12727; }
-    #feedback-icon:not(:empty) { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 2px solid currentColor; border-radius: 50%; font-size: 1.4rem; line-height: 1; }
+    #feedback-icon:not(:empty) { display: inline-flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border: 2px solid currentColor; border-radius: 50%; font-size: 1.2rem; line-height: 1; }
     [hidden] { display: none !important; }
     @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
   </style>
@@ -87,18 +90,21 @@
       <p id="english" class="english"></p>
     </section>
     <section id="order-card" class="panel" aria-label="Word order exercise" hidden>
-      <span id="order-progress" class="eyebrow"></span>
-      <p class="question"><span id="order-question"></span> <button id="speak" class="secondary play-button" type="button" aria-label="Play Danish">▶</button></p>
+      <div class="question-top">
+        <span id="order-progress" class="eyebrow"></span>
+        <button id="speak" class="secondary play-button" type="button" aria-label="Play Danish">▶</button>
+      </div>
+      <p id="order-question" class="question"></p>
       <p class="word-label" id="answer-label">Your sentence — select a word to remove it</p>
       <div id="answer-words" class="words" role="group" aria-labelledby="answer-label" lang="da"></div>
       <p class="word-label" id="available-label">Select the words in order</p>
       <div id="available-words" class="words" role="group" aria-labelledby="available-label" lang="da"></div>
-      <div class="controls">
+      <div class="controls answer-controls">
         <button id="check" type="button">Check</button>
         <button id="order-next" class="secondary" type="button">Next</button>
+        <p id="feedback" class="status" role="status" aria-live="polite"><span id="feedback-icon" aria-hidden="true"></span><span id="feedback-text"></span></p>
         <button id="restart" class="secondary" type="button" hidden>Start again</button>
       </div>
-      <p id="feedback" class="status" role="status" aria-live="polite"><span id="feedback-icon" aria-hidden="true"></span><span id="feedback-text"></span></p>
     </section>
   </main>
   <script>
