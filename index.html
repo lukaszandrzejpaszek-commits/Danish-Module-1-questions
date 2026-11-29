@@ -34,13 +34,12 @@
     .module-header { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 1rem; }
     .module-header h2 { margin: 0; min-width: 0; }
     #back-modules { flex-shrink: 0; }
-    .order-mode .intro { margin-bottom: 0; }
     .order-mode #voice-status:empty { min-height: 0; margin: 0; }
     #order-card { margin-top: .75rem; }
     .words { display: flex; flex-wrap: wrap; gap: .5rem; min-height: 3.2rem; padding: .6rem; border: 1px dashed #aebfb4; border-radius: .6rem; }
     .words button { padding: .45rem .7rem; }
     .word-label { margin: 1rem 0 .4rem; font-size: .9rem; font-weight: 700; }
-    .question { font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.35; }
+    .question { font-size: clamp(1.2rem, 3.5vw, 1.75rem); line-height: 1.35; }
     .play-button { display: inline-flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem; padding: 0; margin-left: .4rem; vertical-align: middle; border-radius: 50%; font-size: 1rem; }
     #feedback { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.1rem; }
     #feedback.correct { color: #176e55; }
@@ -547,9 +546,8 @@
           listeningCard.hidden = mode === "order";
           orderCard.hidden = mode !== "order";
           moduleTitle.textContent = section.name;
-          intro.textContent = mode === "order"
-            ? "Read the English question and put the Danish words in order."
-            : "Each entry is spoken twice before the next one is drawn.";
+          intro.hidden = mode === "order";
+          intro.textContent = "Each entry is spoken twice before the next one is drawn.";
           if (!voiceStatus.classList.contains("error") && preparation) status("");
           resetSection();
           moduleTitle.focus();
