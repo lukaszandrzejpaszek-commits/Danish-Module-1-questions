@@ -16,8 +16,10 @@
     button { border: 1px solid #17785c; background: #17785c; color: white; font-weight: 700; cursor: pointer; }
     button.secondary { background: white; color: #176e55; }
     button:disabled { opacity: .5; cursor: not-allowed; }
-    button:focus-visible { outline: 3px solid #e6a739; outline-offset: 3px; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #e6a739; outline-offset: 3px; }
     .controls { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+    .speed-control { flex-basis: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; }
+    .speed-control input { width: min(100%, 220px); accent-color: #17785c; }
     .card { min-height: 190px; display: flex; flex-direction: column; justify-content: center; }
     .eyebrow { color: #487365; text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; font-weight: 800; }
     .danish { font-size: clamp(1.5rem, 4vw, 2.2rem); line-height: 1.35; margin: .7rem 0; }
@@ -65,6 +67,10 @@
         <button id="start" type="button">Start listening</button>
         <button id="pause" class="secondary" type="button" disabled>Pause</button>
         <button id="next" class="secondary" type="button" disabled>Next</button>
+        <div class="speed-control">
+          <label for="speed">Speed: <output id="speed-value" for="speed">1×</output></label>
+          <input id="speed" type="range" min="0.2" max="1" step="0.1" value="1" aria-valuetext="1 times">
+        </div>
       </div>
       <p id="voice-status" class="status" role="status" aria-live="polite">Preparing audio…</p>
       <p id="cache-warning" class="status warning" role="status" hidden></p>
@@ -109,6 +115,8 @@
     const startButton = document.querySelector("#start");
     const pauseButton = document.querySelector("#pause");
     const nextButton = document.querySelector("#next");
+    const speedSlider = document.querySelector("#speed");
+    const speedValue = document.querySelector("#speed-value");
     const progress = document.querySelector("#progress");
     const danish = document.querySelector("#danish");
     const english = document.querySelector("#english");
@@ -304,10 +312,11 @@
       return true;
     }
 
-    function play(file) {
+    function play(file, speed = 1) {
       return new Promise((resolve, reject) => {
         const url = URL.createObjectURL(file);
         const audio = new Audio(url);
+        audio.playbackRate = speed;
         activeAudio = audio;
         let settled = false;
         const finish = (error) => {
@@ -438,7 +447,7 @@
           const result = await generate(engine, text, id);
           if (id !== runId) return;
           for (let i = 0; i < 2; i++) {
-            await play(result.file);
+            await play(result.file, Number(speedSlider.value));
             if (id !== runId) return;
             await new Promise((resolve) => setTimeout(resolve, 900));
             if (id !== runId) return;
@@ -506,6 +515,12 @@
       document.querySelector(mode === "order" ? "#choose-practice" : "#choose-listen").focus();
     });
     speakButton.addEventListener("click", speakCurrent);
+    speedSlider.addEventListener("input", () => {
+      const speed = Number(speedSlider.value);
+      speedValue.textContent = `${speed}×`;
+      speedSlider.setAttribute("aria-valuetext", `${speed} times`);
+      if (playing && activeAudio) activeAudio.playbackRate = speed;
+    });
     checkButton.addEventListener("click", checkAnswer);
     restartButton.addEventListener("click", resetSection);
     startButton.addEventListener("click", () => {
