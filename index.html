@@ -89,6 +89,7 @@
       <div id="available-words" class="words" role="group" aria-labelledby="available-label" lang="da"></div>
       <div class="controls">
         <button id="check" type="button">Check</button>
+        <button id="order-next" class="secondary" type="button">Next</button>
         <button id="restart" class="secondary" type="button" hidden>Start again</button>
       </div>
       <p id="feedback" class="status" role="status" aria-live="polite"><span id="feedback-icon" aria-hidden="true"></span><span id="feedback-text"></span></p>
@@ -132,6 +133,7 @@
     const availableWords = document.querySelector("#available-words");
     const speakButton = document.querySelector("#speak");
     const checkButton = document.querySelector("#check");
+    const orderNextButton = document.querySelector("#order-next");
     const restartButton = document.querySelector("#restart");
     const feedback = document.querySelector("#feedback");
     const feedbackIcon = document.querySelector("#feedback-icon");
@@ -362,15 +364,23 @@
       render(availableWords, available, answer, available);
     }
 
+    function clearFeedback() {
+      feedback.classList.remove("correct", "incorrect");
+      feedbackIcon.textContent = "";
+      feedbackText.textContent = "";
+    }
+
     function drawOrder() {
       current = deck.pop() || null;
       answer = [];
       available = [];
       answerLocked = false;
-      feedback.classList.remove("correct", "incorrect");
-      feedbackIcon.textContent = "";
-      feedbackText.textContent = "";
+      clearFeedback();
+      checkButton.disabled = false;
+      orderNextButton.disabled = false;
+      speakButton.disabled = false;
       checkButton.hidden = !current;
+      orderNextButton.hidden = !current;
       speakButton.hidden = !current;
       restartButton.hidden = Boolean(current);
       if (!current) {
@@ -417,6 +427,7 @@
       stop();
       answerLocked = true;
       checkButton.disabled = true;
+      orderNextButton.disabled = true;
       speakButton.disabled = true;
       feedback.classList.toggle("correct", correct);
       feedback.classList.toggle("incorrect", !correct);
@@ -426,10 +437,17 @@
       const id = runId;
       setTimeout(() => {
         if (id !== runId) return;
-        completed++;
-        checkButton.disabled = false;
-        speakButton.disabled = false;
-        drawOrder();
+        if (correct) {
+          completed++;
+          drawOrder();
+        } else {
+          answerLocked = false;
+          checkButton.disabled = false;
+          orderNextButton.disabled = false;
+          speakButton.disabled = false;
+          clearFeedback();
+          renderWords();
+        }
       }, 2000);
     }
 
@@ -522,6 +540,11 @@
       if (playing && activeAudio) activeAudio.playbackRate = speed;
     });
     checkButton.addEventListener("click", checkAnswer);
+    orderNextButton.addEventListener("click", () => {
+      stop();
+      completed++;
+      drawOrder();
+    });
     restartButton.addEventListener("click", resetSection);
     startButton.addEventListener("click", () => {
       if (!current && !deck.length) resetSection();
