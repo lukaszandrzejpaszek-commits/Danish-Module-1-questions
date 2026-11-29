@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Danish listening practice</title>
+  <title>Danish practice</title>
   <style>
     :root { color-scheme: light; font-family: system-ui, sans-serif; color: #183229; background: #f3f7f2; }
     * { box-sizing: border-box; }
@@ -28,17 +28,32 @@
     .warning { color: #9a4d16; }
     .error { color: #a12727; }
     .help { font-size: .9rem; }
+    .field + .field { margin-top: 1rem; }
+    .words { display: flex; flex-wrap: wrap; gap: .5rem; min-height: 3.2rem; padding: .6rem; border: 1px dashed #aebfb4; border-radius: .6rem; }
+    .words button { padding: .45rem .7rem; }
+    .word-label { margin: 1rem 0 .4rem; font-size: .9rem; font-weight: 700; }
+    #order-question { font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.35; }
+    [hidden] { display: none !important; }
     @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
   </style>
 </head>
 <body>
   <main>
-    <h1>Danish listening practice</h1>
-    <p class="intro">Choose a section, then listen. Each entry is spoken twice before the next one is drawn.</p>
+    <h1>Danish practice</h1>
+    <p id="intro" class="intro">Choose a section, then listen. Each entry is spoken twice before the next one is drawn.</p>
     <section class="panel" aria-label="Practice controls">
-      <label for="section">Section</label>
-      <select id="section"></select>
-      <div class="controls">
+      <div class="field">
+        <label for="mode">Practice mode</label>
+        <select id="mode">
+          <option value="listening">Listen twice</option>
+          <option value="order">Put the Danish words in order</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="section">Section</label>
+        <select id="section"></select>
+      </div>
+      <div id="listening-controls" class="controls">
         <button id="start" type="button">Start listening</button>
         <button id="pause" class="secondary" type="button" disabled>Pause</button>
         <button id="next" class="secondary" type="button" disabled>Next</button>
@@ -46,12 +61,28 @@
       <p id="voice-status" class="status" role="status" aria-live="polite">Preparing audio…</p>
       <p id="cache-warning" class="status warning" role="status" hidden></p>
     </section>
-    <section class="panel card" aria-label="Current entry" aria-live="polite">
+    <section id="listening-card" class="panel card" aria-label="Current entry" aria-live="polite">
       <span id="progress" class="eyebrow">Ready to practise</span>
       <p id="danish" class="danish" lang="da">Choose a section and press Start listening.</p>
       <p id="english" class="english"></p>
     </section>
-    <p class="help">Short answers have no English translation in the source. For best results, serve this page from localhost.</p>
+    <section id="order-card" class="panel" aria-label="Word order exercise" hidden>
+      <span id="order-progress" class="eyebrow"></span>
+      <p id="order-question"></p>
+      <div class="controls">
+        <button id="speak" class="secondary" type="button">Speak Danish</button>
+      </div>
+      <p class="word-label" id="answer-label">Your sentence — select a word to remove it</p>
+      <div id="answer-words" class="words" role="group" aria-labelledby="answer-label" lang="da"></div>
+      <p class="word-label" id="available-label">Select the words in order</p>
+      <div id="available-words" class="words" role="group" aria-labelledby="available-label" lang="da"></div>
+      <div class="controls">
+        <button id="check" type="button">Check</button>
+        <button id="restart" class="secondary" type="button" hidden>Start again</button>
+      </div>
+      <p id="feedback" class="status" role="status" aria-live="polite"></p>
+    </section>
+    <p class="help">Word order uses the six 50-question sections. In listening mode, short answers have no English translation in the source. For best results, serve this page from localhost.</p>
   </main>
   <script>
     // Data extracted from the supplied Word document.
@@ -63,6 +94,7 @@
     const VOICE = "da_DK-talesyntese-medium";
     const CACHE_NAME = "danish-module-1-piper-da-dk-talesyntese-medium-v1";
     const MODEL_SIZE = 63201294;
+    const modeSelect = document.querySelector("#mode");
     const sectionSelect = document.querySelector("#section");
     const startButton = document.querySelector("#start");
     const pauseButton = document.querySelector("#pause");
@@ -72,6 +104,18 @@
     const english = document.querySelector("#english");
     const voiceStatus = document.querySelector("#voice-status");
     const cacheWarning = document.querySelector("#cache-warning");
+    const intro = document.querySelector("#intro");
+    const listeningControls = document.querySelector("#listening-controls");
+    const listeningCard = document.querySelector("#listening-card");
+    const orderCard = document.querySelector("#order-card");
+    const orderProgress = document.querySelector("#order-progress");
+    const orderQuestion = document.querySelector("#order-question");
+    const answerWords = document.querySelector("#answer-words");
+    const availableWords = document.querySelector("#available-words");
+    const speakButton = document.querySelector("#speak");
+    const checkButton = document.querySelector("#check");
+    const restartButton = document.querySelector("#restart");
+    const feedback = document.querySelector("#feedback");
     let enginePromise;
     let preparation;
     let generationQueue = Promise.resolve();
@@ -82,6 +126,10 @@
     let deck = [];
     let current = null;
     let completed = 0;
+    let tokens = [];
+    let available = [];
+    let answer = [];
+    let answerLocked = false;
 
     function status(message, error = false) {
       voiceStatus.textContent = message;
@@ -181,7 +229,7 @@
           console.error("Could not prepare Danish Piper speech.", error);
           enginePromise = null;
           preparation = null;
-          status(`Audio could not be prepared: ${error.message}. Press Start listening to retry.`, true);
+          status(`Audio could not be prepared: ${error.message}. Try again.`, true);
           throw error;
         });
       }
@@ -201,6 +249,7 @@
       playing = false;
       runId++;
       if (stopAudio) stopAudio();
+      speakButton.disabled = false;
       startButton.disabled = false;
       pauseButton.disabled = true;
       nextButton.disabled = !current;
@@ -211,6 +260,11 @@
       deck = shuffle(sections[Number(sectionSelect.value)].entries);
       current = null;
       completed = 0;
+      checkButton.disabled = false;
+      if (modeSelect.value === "order") {
+        drawOrder();
+        return;
+      }
       progress.textContent = `Ready · ${deck.length} entries`;
       danish.textContent = "Press Start listening.";
       danish.removeAttribute("lang");
@@ -258,19 +312,118 @@
       });
     }
 
+    function generate(engine, text, id) {
+      const generation = generationQueue.then(() => id === runId ? engine.generate(text, VOICE) : null);
+      generationQueue = generation.catch(() => {});
+      return generation;
+    }
+
+    function renderWords() {
+      function render(container, indices, destination, source) {
+        container.replaceChildren();
+        indices.forEach((index) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "secondary";
+          button.textContent = tokens[index];
+          button.disabled = answerLocked;
+          button.addEventListener("click", () => {
+            source.splice(source.indexOf(index), 1);
+            destination.push(index);
+            feedback.textContent = "";
+            renderWords();
+          });
+          container.append(button);
+        });
+      }
+      render(answerWords, answer, available, answer);
+      render(availableWords, available, answer, available);
+    }
+
+    function drawOrder() {
+      current = deck.pop() || null;
+      answer = [];
+      available = [];
+      answerLocked = false;
+      feedback.textContent = "";
+      checkButton.hidden = !current;
+      speakButton.hidden = !current;
+      restartButton.hidden = Boolean(current);
+      if (!current) {
+        orderProgress.textContent = `Section complete · ${completed} questions`;
+        orderQuestion.textContent = "Well done!";
+        renderWords();
+        return;
+      }
+      orderProgress.textContent = `Question ${completed + 1} of ${sections[Number(sectionSelect.value)].entries.length}`;
+      orderQuestion.textContent = current.en;
+      tokens = current.da.trim().split(/\s+/);
+      available = shuffle(tokens.map((_, index) => index));
+      if (available.every((index, position) => tokens[index] === tokens[position])) {
+        const different = available.findIndex((index) => tokens[index] !== tokens[available[0]]);
+        if (different > 0) [available[0], available[different]] = [available[different], available[0]];
+      }
+      renderWords();
+    }
+
+    async function speakCurrent() {
+      stop();
+      const id = runId;
+      const text = current.da;
+      speakButton.disabled = true;
+      if (voiceStatus.classList.contains("error")) status("");
+      try {
+        const engine = await prepareVoice();
+        const result = await generate(engine, text, id);
+        if (id !== runId) return;
+        await play(result.file);
+      } catch (error) {
+        if (id !== runId) return;
+        console.error("Danish speech failed.", error);
+        status(`Speech failed: ${error.message}. Press Speak Danish to retry.`, true);
+      } finally {
+        if (id === runId) speakButton.disabled = false;
+      }
+    }
+
+    function checkAnswer() {
+      if (answerLocked || !current) return;
+      if (answer.length !== tokens.length) {
+        feedback.textContent = "Select all the words first.";
+        return;
+      }
+      if (!answer.every((index, position) => tokens[index] === tokens[position])) {
+        feedback.textContent = "Not quite. Select words in your sentence to move them back and try again.";
+        return;
+      }
+      stop();
+      answerLocked = true;
+      checkButton.disabled = true;
+      speakButton.disabled = true;
+      feedback.textContent = "Correct! Next question…";
+      renderWords();
+      const id = runId;
+      setTimeout(() => {
+        if (id !== runId) return;
+        completed++;
+        checkButton.disabled = false;
+        speakButton.disabled = false;
+        drawOrder();
+      }, 1000);
+    }
+
     async function run() {
       playing = true;
       const id = ++runId;
       startButton.disabled = true;
       pauseButton.disabled = false;
+      if (voiceStatus.classList.contains("error")) status("");
       try {
         const engine = await prepareVoice();
         while (id === runId && playing) {
           if (!current && !draw()) { stop(); break; }
           const text = current.da;
-          const generation = generationQueue.then(() => id === runId ? engine.generate(text, VOICE) : null);
-          generationQueue = generation.catch(() => {});
-          const result = await generation;
+          const result = await generate(engine, text, id);
           if (id !== runId) return;
           for (let i = 0; i < 2; i++) {
             await play(result.file);
@@ -295,7 +448,27 @@
       option.textContent = `${section.name} (${section.entries.length})`;
       sectionSelect.append(option);
     });
+    modeSelect.addEventListener("change", () => {
+      const ordering = modeSelect.value === "order";
+      listeningControls.hidden = ordering;
+      listeningCard.hidden = ordering;
+      orderCard.hidden = !ordering;
+      intro.textContent = ordering
+        ? "Read the English question and put the Danish words in order."
+        : "Choose a section, then listen. Each entry is spoken twice before the next one is drawn.";
+      [...sectionSelect.options].forEach((option, index) => {
+        option.disabled = ordering && sections[index].entries.length !== 50;
+        option.hidden = option.disabled;
+      });
+      if (sectionSelect.selectedOptions[0].disabled) sectionSelect.value = "0";
+      checkButton.disabled = false;
+      status("");
+      resetSection();
+    });
     sectionSelect.addEventListener("change", resetSection);
+    speakButton.addEventListener("click", speakCurrent);
+    checkButton.addEventListener("click", checkAnswer);
+    restartButton.addEventListener("click", resetSection);
     startButton.addEventListener("click", () => {
       if (!current && !deck.length) resetSection();
       run();
