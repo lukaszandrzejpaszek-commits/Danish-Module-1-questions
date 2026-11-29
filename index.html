@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Danish listening practice</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #183229; background: #f3f7f2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 760px; margin: auto; padding: 2rem 1rem 4rem; }
+    h1 { margin-bottom: .35rem; font-size: clamp(2rem, 6vw, 3rem); }
+    .intro, .help { color: #50665d; line-height: 1.5; }
+    .panel { background: white; border: 1px solid #dce8df; border-radius: 1rem; padding: 1.25rem; margin-top: 1.2rem; box-shadow: 0 8px 24px #2643340d; }
+    label { display: block; font-weight: 700; margin-bottom: .5rem; }
+    select, button { font: inherit; border-radius: .6rem; padding: .7rem 1rem; }
+    select { width: 100%; background: white; border: 1px solid #aebfb4; color: inherit; }
+    button { border: 1px solid #17785c; background: #17785c; color: white; font-weight: 700; cursor: pointer; }
+    button.secondary { background: white; color: #176e55; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    button:focus-visible, select:focus-visible { outline: 3px solid #e6a739; outline-offset: 3px; }
+    .controls { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+    .card { min-height: 190px; display: flex; flex-direction: column; justify-content: center; }
+    .eyebrow { color: #487365; text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; font-weight: 800; }
+    .danish { font-size: clamp(1.5rem, 4vw, 2.2rem); line-height: 1.35; margin: .7rem 0; }
+    .english { color: #62756c; font-size: 1rem; line-height: 1.5; margin: 0; }
+    .status { min-height: 1.5em; margin: .8rem 0 0; font-size: .9rem; color: #50665d; }
+    .warning { color: #9a4d16; }
+    .error { color: #a12727; }
+    .help { font-size: .9rem; }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Danish listening practice</h1>
+    <p class="intro">Choose a section, then listen. Each entry is spoken twice before the next one is drawn.</p>
+    <section class="panel" aria-label="Practice controls">
+      <label for="section">Section</label>
+      <select id="section"></select>
+      <div class="controls">
+        <button id="start" type="button">Start listening</button>
+        <button id="pause" class="secondary" type="button" disabled>Pause</button>
+        <button id="next" class="secondary" type="button" disabled>Next</button>
+      </div>
+      <p id="voice-status" class="status" role="status" aria-live="polite">Preparing audio…</p>
+      <p id="cache-warning" class="status warning" role="status" hidden></p>
+    </section>
+    <section class="panel card" aria-label="Current entry" aria-live="polite">
+      <span id="progress" class="eyebrow">Ready to practise</span>
+      <p id="danish" class="danish" lang="da">Choose a section and press Start listening.</p>
+      <p id="english" class="english"></p>
+    </section>
+    <p class="help">Short answers have no English translation in the source. For best results, serve this page from localhost.</p>
+  </main>
+  <script>
+    // Data extracted from the supplied Word document.
+    const sections = [{"name":"Arbejde (Work)","entries":[{"da":"Arbejder han i Kbh?","en":"Does he work in Copenhagen?"},{"da":"Hvor arbejder han?","en":"Where does he work?"},{"da":"Hvor ligger hans arbejdsplads?","en":"Where is his workplace located?"},{"da":"Hvor mange gange arbejder han om ugen?","en":"How many times does he work per week?"},{"da":"Hvad tid møder han på arbejde?","en":"What time does he start work?"},{"da":"Hvornår får han fri fra arbejde?","en":"When does he finish work?"},{"da":"Hvor mange timer arbejder han om dagen/om ugen?","en":"How many hours does he work per day/per week?"},{"da":"Hvad er hans arbejdsopgaver?","en":"What are his work tasks?"},{"da":"Har han mange arbejdsopgaver?","en":"Does he have many work tasks?"},{"da":"Hvad er hans yndlingsarbejdsopgave?","en":"What is his favorite work task?"},{"da":"Er hans arbejdsopgaver svære?","en":"Are his work tasks difficult?"},{"da":"Hvor mange kollegaer har han?","en":"How many colleagues does he have?"},{"da":"Hvordan er hans kollegaer?","en":"What are his colleagues like?"},{"da":"Kan han godt lide sine kollegaer?","en":"Does he like his colleagues?"},{"da":"Er hans kollegaer mænd?","en":"Are his colleagues men?"},{"da":"Hvor kommer hans kollegaer fra?","en":"Where do his colleagues come from?"},{"da":"Hvor mange pauser har han?","en":"How many breaks does he have?"},{"da":"Hvad laver han i pausen?","en":"What does he do during his break?"},{"da":"Hvor spiser han i pausen?","en":"Where does he eat during his break?"},{"da":"Hvad spiser han i pausen?","en":"What does he eat during his break?"},{"da":"Drikker han kaffe i pausen?","en":"Does he drink coffee during his break?"},{"da":"Sender han beskeder i pausen?","en":"Does he send messages during his break?"},{"da":"Hvordan kommer han på arbejde?","en":"How does he get to work?"},{"da":"Cykler han til arbejde?","en":"Does he cycle to work?"},{"da":"Tager han toget på arbejde?","en":"Does he take the train to work?"},{"da":"Tager han bussen på arbejde?","en":"Does he take the bus to work?"},{"da":"Tager han metroen på arbejde?","en":"Does he take the metro to work?"},{"da":"Kører han i bil på arbejde?","en":"Does he drive to work?"},{"da":"Hvor lang tid tager det?","en":"How long does it take?"},{"da":"Hvad er hans stilling?","en":"What is his job title?"},{"da":"Hvor længe har han arbejdet der?","en":"How long has he worked there?"},{"da":"Kan han godt lide sit arbejde?","en":"Does he like his job?"},{"da":"Hvad er hans arbejdstider?","en":"What are his working hours?"},{"da":"Arbejder han nogle gange i weekenden?","en":"Does he sometimes work on weekends?"},{"da":"Arbejder han hjemmefra?","en":"Does he work from home?"},{"da":"Har han en chef?","en":"Does he have a boss?"},{"da":"Hvordan er hans chef?","en":"What is his boss like?"},{"da":"Har han haft andre jobs?","en":"Has he had other jobs?"},{"da":"Vil han gerne skifte job?","en":"Would he like to change jobs?"},{"da":"Hvad er han uddannet som?","en":"What did he train as?"},{"da":"Skal han på forretningsrejser?","en":"Does he have to go on business trips?"},{"da":"Har han fleksible arbejdstider?","en":"Does he have flexible working hours?"},{"da":"Har han mange møder?","en":"Does he have many meetings?"},{"da":"Bruger han computer på arbejde?","en":"Does he use a computer at work?"},{"da":"Hvad er det bedste ved hans arbejde?","en":"What is the best thing about his work?"},{"da":"Hvad er det værste ved hans arbejde?","en":"What is the worst thing about his work?"},{"da":"Har han fri på helligdage?","en":"Does he have time off on public holidays?"},{"da":"Hvor mange ugers ferie har han?","en":"How many weeks of vacation does he have?"},{"da":"Hvornår går han på pension?","en":"When does he retire?"},{"da":"Er han tilfreds med sin løn?","en":"Is he satisfied with his salary?"}]},{"name":"Bolig (House)","entries":[{"da":"Bor han i hus eller lejlighed?","en":"Does he live in a house or an apartment?"},{"da":"Hvor bor han?","en":"Where does he live?"},{"da":"Hvor ligger hans bolig?","en":"Where is his home located?"},{"da":"Hvor mange værelser har han?","en":"How many rooms does he have?"},{"da":"Er boligen stor?","en":"Is the home large?"},{"da":"Har han en have?","en":"Does he have a garden?"},{"da":"Har han en altan?","en":"Does he have a balcony?"},{"da":"Har han en garage?","en":"Does he have a garage?"},{"da":"Hvor længe har han boet der?","en":"How long has he lived there?"},{"da":"Kan han godt lide sin bolig?","en":"Does he like his home?"},{"da":"Hvorfor kan han lide sin bolig?","en":"Why does he like his home?"},{"da":"Hvor meget betaler han i husleje?","en":"How much rent does he pay?"},{"da":"Ejer han boligen?","en":"Does he own the home?"},{"da":"Bor han alene?","en":"Does he live alone?"},{"da":"Hvem bor han sammen med?","en":"Who does he live with?"},{"da":"Har han sit eget værelse?","en":"Does he have his own room?"},{"da":"Hvilket rum kan han bedst lide?","en":"Which room does he like the most?"},{"da":"Hvordan ser stuen ud?","en":"What does the living room look like?"},{"da":"Har han et stort køkken?","en":"Does he have a large kitchen?"},{"da":"Hvad laver han i køkkenet?","en":"What does he do in the kitchen?"},{"da":"Har han et badeværelse?","en":"Does he have a bathroom?"},{"da":"Hvor mange badeværelser har han?","en":"How many bathrooms does he have?"},{"da":"Er der stille i området?","en":"Is the area quiet?"},{"da":"Har han gode naboer?","en":"Does he have good neighbors?"},{"da":"Hvordan er hans naboer?","en":"What are his neighbors like?"},{"da":"Er der butikker i nærheden?","en":"Are there shops nearby?"},{"da":"Er der en skole i nærheden?","en":"Is there a school nearby?"},{"da":"Er der offentlig transport i nærheden?","en":"Is there public transport nearby?"},{"da":"Hvor langt er der til centrum?","en":"How far is it to the city center?"},{"da":"Hvordan kommer han hjem fra arbejde?","en":"How does he get home from work?"},{"da":"Hvilken etage bor han på?","en":"Which floor does he live on?"},{"da":"Er der elevator i bygningen?","en":"Is there an elevator in the building?"},{"da":"Hvordan er hans soveværelse?","en":"What is his bedroom like?"},{"da":"Hvordan har han indrettet boligen?","en":"How has he furnished his home?"},{"da":"Har han et kæledyr?","en":"Does he have a pet?"},{"da":"Hvor ofte gør han rent?","en":"How often does he clean?"},{"da":"Hvad kan han ikke lide ved sin bolig?","en":"What does he dislike about his home?"},{"da":"Vil han gerne flytte?","en":"Would he like to move?"},{"da":"Hvor vil han gerne bo i fremtiden?","en":"Where would he like to live in the future?"},{"da":"Hvor meget betaler han for el og varme?","en":"How much does he pay for electricity and heating?"},{"da":"Hvor gammel er bygningen?","en":"How old is the building?"},{"da":"Har han en kælder eller et loft?","en":"Does he have a basement or an attic?"},{"da":"Har han en terrasse?","en":"Does he have a terrace?"},{"da":"Hvilken farve har væggene?","en":"What color are the walls?"},{"da":"Hvad er hans yndlingsmøbel?","en":"What is his favorite piece of furniture?"},{"da":"Har han en vaskemaskine?","en":"Does he have a washing machine?"},{"da":"Har han en parkeringsplads?","en":"Does he have a parking space?"},{"da":"Hvem bor ovenover ham?","en":"Who lives above him?"},{"da":"Hvordan er udsigten fra hans vindue?","en":"What is the view from his window like?"},{"da":"Er der en park i nærheden?","en":"Is there a park nearby?"}]},{"name":"Familie (Family)","entries":[{"da":"Har han en stor familie?","en":"Does he have a large family?"},{"da":"Hvor mange personer er der i hans familie?","en":"How many people are there in his family?"},{"da":"Er han gift?","en":"Is he married?"},{"da":"Har han børn?","en":"Does he have children?"},{"da":"Hvor mange børn har han?","en":"How many children does he have?"},{"da":"Hvor gamle er hans børn?","en":"How old are his children?"},{"da":"Har han søskende?","en":"Does he have siblings?"},{"da":"Hvor mange søskende har han?","en":"How many siblings does he have?"},{"da":"Har han en bror?","en":"Does he have a brother?"},{"da":"Har han en søster?","en":"Does he have a sister?"},{"da":"Hvor bor hans familie?","en":"Where does his family live?"},{"da":"Ser han sin familie ofte?","en":"Does he see his family often?"},{"da":"Taler han med sin familie hver dag?","en":"Does he talk to his family every day?"},{"da":"Hvem er den ældste i familien?","en":"Who is the oldest in the family?"},{"da":"Hvem er den yngste i familien?","en":"Who is the youngest in the family?"},{"da":"Hvad laver hans forældre?","en":"What do his parents do?"},{"da":"Har han bedsteforældre?","en":"Does he have grandparents?"},{"da":"Besøger han sine bedsteforældre?","en":"Does he visit his grandparents?"},{"da":"Holder familien ferie sammen?","en":"Does the family go on vacation together?"},{"da":"Hvad laver familien i weekenden?","en":"What does the family do on weekends?"},{"da":"Hvad hedder hans mor?","en":"What is his mother's name?"},{"da":"Hvad hedder hans far?","en":"What is his father's name?"},{"da":"Hvor gamle er hans forældre?","en":"How old are his parents?"},{"da":"Hvor mange fætre og kusiner har han?","en":"How many cousins does he have?"},{"da":"Har han onkler og tanter?","en":"Does he have uncles and aunts?"},{"da":"Hvem ligner han mest i familien?","en":"Who does he look most like in the family?"},{"da":"Fejrer familien jul sammen?","en":"Does the family celebrate Christmas together?"},{"da":"Holder familien fødselsdage sammen?","en":"Does the family celebrate birthdays together?"},{"da":"Spiser familien middag sammen hver dag?","en":"Does the family eat dinner together every day?"},{"da":"Hvem laver mad i familien?","en":"Who cooks in the family?"},{"da":"Hvad hedder hans søskende?","en":"What are his siblings' names?"},{"da":"Hvor gamle er hans søskende?","en":"How old are his siblings?"},{"da":"Hvor bor hans bedsteforældre?","en":"Where do his grandparents live?"},{"da":"Hvad hedder hans børn?","en":"What are his children's names?"},{"da":"Hvem i familien er mest sjov?","en":"Who in the family is the funniest?"},{"da":"Har familien en fælles hobby?","en":"Does the family have a shared hobby?"},{"da":"Har familien et kæledyr?","en":"Does the family have a pet?"},{"da":"Hvordan holder familien jul?","en":"How does the family celebrate Christmas?"},{"da":"Hvem passer børnene, når han arbejder?","en":"Who looks after the children when he works?"},{"da":"Er han tæt på sin familie?","en":"Is he close to his family?"},{"da":"Hvad hedder hans bedsteforældre?","en":"What are his grandparents' names?"},{"da":"Hvor gamle er hans bedsteforældre?","en":"How old are his grandparents?"},{"da":"Har han nevøer eller niecer?","en":"Does he have nephews or nieces?"},{"da":"Hvor ofte ringer han til sine forældre?","en":"How often does he call his parents?"},{"da":"Hvad laver familien sammen om søndagen?","en":"What does the family do together on Sundays?"},{"da":"Hvad er hans yndlingstradition i familien?","en":"What is his favorite family tradition?"},{"da":"Bor hans børn hjemme hos ham?","en":"Do his children live at home with him?"},{"da":"Har han svigerforældre?","en":"Does he have in-laws?"},{"da":"Hvordan er hans forhold til sin familie?","en":"What is his relationship with his family like?"},{"da":"Vil han gerne have flere børn?","en":"Would he like to have more children?"}]},{"name":"Fritid (Leisure)","entries":[{"da":"Hvad laver han i sin fritid?","en":"What does he do in his free time?"},{"da":"Har han en hobby?","en":"Does he have a hobby?"},{"da":"Hvad er hans hobby?","en":"What is his hobby?"},{"da":"Kan han lide sport?","en":"Does he like sports?"},{"da":"Hvilken sport dyrker han?","en":"Which sport does he do?"},{"da":"Hvor ofte dyrker han sport?","en":"How often does he do sports?"},{"da":"Løber han?","en":"Does he run?"},{"da":"Cykler han i fritiden?","en":"Does he cycle in his free time?"},{"da":"Går han i fitnesscenter?","en":"Does he go to a gym?"},{"da":"Spiller han fodbold?","en":"Does he play football?"},{"da":"Kan han lide at læse bøger?","en":"Does he like reading books?"},{"da":"Hvilke bøger læser han?","en":"What books does he read?"},{"da":"Ser han tv?","en":"Does he watch TV?"},{"da":"Hvilke programmer ser han?","en":"What programs does he watch?"},{"da":"Hører han musik?","en":"Does he listen to music?"},{"da":"Hvilken musik kan han lide?","en":"What music does he like?"},{"da":"Spiller han computerspil?","en":"Does he play computer games?"},{"da":"Mødes han med venner i fritiden?","en":"Does he meet friends in his free time?"},{"da":"Hvor ofte mødes han med venner?","en":"How often does he meet friends?"},{"da":"Hvad er hans yndlingsfritidsaktivitet?","en":"What is his favorite leisure activity?"},{"da":"Rejser han meget?","en":"Does he travel a lot?"},{"da":"Hvor rejser han hen på ferie?","en":"Where does he go on vacation?"},{"da":"Kan han lide at lave mad?","en":"Does he like cooking?"},{"da":"Går han ture i naturen?","en":"Does he go for walks in nature?"},{"da":"Spiller han et musikinstrument?","en":"Does he play a musical instrument?"},{"da":"Går han i biografen?","en":"Does he go to the cinema?"},{"da":"Kan han lide at tage billeder?","en":"Does he like taking photos?"},{"da":"Hvad laver han om aftenen?","en":"What does he do in the evening?"},{"da":"Hvad laver han i weekenden?","en":"What does he do on weekends?"},{"da":"Hvad vil han gerne lave i fremtiden?","en":"What would he like to do in the future?"},{"da":"Kan han lide at male eller tegne?","en":"Does he like painting or drawing?"},{"da":"Kan han lide at svømme?","en":"Does he like swimming?"},{"da":"Går han til yoga?","en":"Does he do yoga?"},{"da":"Spiller han brætspil?","en":"Does he play board games?"},{"da":"Har han en yndlingsfilm?","en":"Does he have a favorite movie?"},{"da":"Har han en yndlingsbog?","en":"Does he have a favorite book?"},{"da":"Bruger han meget tid på sin telefon?","en":"Does he spend a lot of time on his phone?"},{"da":"Kan han lide at gå på café?","en":"Does he like going to cafés?"},{"da":"Går han til koncerter?","en":"Does he go to concerts?"},{"da":"Hvad laver han, når han har fri?","en":"What does he do when he has time off?"},{"da":"Går han ud i weekenden?","en":"Does he go out on weekends?"},{"da":"Kan han lide at stå på ski?","en":"Does he like skiing?"},{"da":"Går han på restaurant?","en":"Does he go to restaurants?"},{"da":"Kan han lide havearbejde?","en":"Does he like gardening?"},{"da":"Kan han lide at fiske?","en":"Does he like fishing?"},{"da":"Går han i teatret?","en":"Does he go to the theater?"},{"da":"Besøger han museer?","en":"Does he visit museums?"},{"da":"Kan han lide at danse?","en":"Does he like dancing?"},{"da":"Hvor meget sover han i weekenden?","en":"How much does he sleep on weekends?"},{"da":"Hvad er hans drømmeferie?","en":"What is his dream vacation?"}]},{"name":"Mad (Food)","entries":[{"da":"Hvad spiser han til morgenmad?","en":"What does he eat for breakfast?"},{"da":"Spiser han frokost på arbejde?","en":"Does he eat lunch at work?"},{"da":"Hvad spiser han til frokost?","en":"What does he eat for lunch?"},{"da":"Hvad spiser han til aftensmad?","en":"What does he eat for dinner?"},{"da":"Hvem laver aftensmad hjemme hos ham?","en":"Who makes dinner at his home?"},{"da":"Er han god til at lave mad?","en":"Is he good at cooking?"},{"da":"Hvad er hans livret?","en":"What is his favorite dish?"},{"da":"Hvad kan han ikke lide at spise?","en":"What does he not like to eat?"},{"da":"Er han vegetar?","en":"Is he a vegetarian?"},{"da":"Spiser han kød?","en":"Does he eat meat?"},{"da":"Spiser han fisk?","en":"Does he eat fish?"},{"da":"Spiser han mange grøntsager?","en":"Does he eat many vegetables?"},{"da":"Kan han lide frugt?","en":"Does he like fruit?"},{"da":"Hvilken frugt kan han bedst lide?","en":"Which fruit does he like best?"},{"da":"Spiser han rugbrød?","en":"Does he eat rye bread?"},{"da":"Kan han lide ost?","en":"Does he like cheese?"},{"da":"Spiser han slik?","en":"Does he eat candy?"},{"da":"Kan han lide kage?","en":"Does he like cake?"},{"da":"Hvad drikker han til maden?","en":"What does he drink with his food?"},{"da":"Drikker han meget vand?","en":"Does he drink a lot of water?"},{"da":"Drikker han kaffe om morgenen?","en":"Does he drink coffee in the morning?"},{"da":"Hvor mange kopper kaffe drikker han om dagen?","en":"How many cups of coffee does he drink per day?"},{"da":"Drikker han te?","en":"Does he drink tea?"},{"da":"Drikker han sodavand?","en":"Does he drink soda?"},{"da":"Drikker han øl eller vin?","en":"Does he drink beer or wine?"},{"da":"Hvor ofte går han i supermarkedet?","en":"How often does he go to the supermarket?"},{"da":"Hvilken butik handler han i?","en":"Which store does he shop in?"},{"da":"Hvor meget bruger han på mad om måneden?","en":"How much does he spend on food per month?"},{"da":"Laver han en indkøbsliste?","en":"Does he make a shopping list?"},{"da":"Hvor ofte spiser han ude?","en":"How often does he eat out?"},{"da":"Hvilken restaurant kan han bedst lide?","en":"Which restaurant does he like best?"},{"da":"Bestiller han mad hjem?","en":"Does he order food for delivery?"},{"da":"Spiser han fastfood?","en":"Does he eat fast food?"},{"da":"Spiser han sammen med sin familie?","en":"Does he eat together with his family?"},{"da":"Spiser han ved bordet eller foran tv'et?","en":"Does he eat at the table or in front of the TV?"},{"da":"Hvor lang tid bruger han på at lave mad?","en":"How long does he spend cooking?"},{"da":"Hvad er hans yndlingsret fra Danmark?","en":"What is his favorite dish from Denmark?"},{"da":"Har han smagt smørrebrød?","en":"Has he tried smørrebrød (open-faced sandwiches)?"},{"da":"Hvad spiser han i weekenden?","en":"What does he eat on weekends?"},{"da":"Spiser han noget særligt til jul?","en":"Does he eat something special at Christmas?"},{"da":"Er han allergisk over for noget?","en":"Is he allergic to anything?"},{"da":"Er han på diæt?","en":"Is he on a diet?"},{"da":"Spiser han sundt?","en":"Does he eat healthily?"},{"da":"Spiser han morgenmad hver dag?","en":"Does he eat breakfast every day?"},{"da":"Hvor mange måltider spiser han om dagen?","en":"How many meals does he eat per day?"},{"da":"Spiser han mellemmåltider?","en":"Does he eat snacks between meals?"},{"da":"Hvad spiser han, når han er sulten?","en":"What does he eat when he is hungry?"},{"da":"Kan han lide krydret mad?","en":"Does he like spicy food?"},{"da":"Hvilket land har den bedste mad?","en":"Which country has the best food?"},{"da":"Hvad vil han gerne spise i aften?","en":"What would he like to eat tonight?"}]},{"name":"Spørgeord (Question Words)","entries":[{"da":"Hvem?","en":"Who — e.g. Hvem er han? (Who is he?)"},{"da":"Hvad?","en":"What — e.g. Hvad laver han? (What does he do?)"},{"da":"Hvor?","en":"Where — e.g. Hvor bor han? (Where does he live?)"},{"da":"Hvornår?","en":"When — e.g. Hvornår arbejder han? (When does he work?)"},{"da":"Hvorfor?","en":"Why — e.g. Hvorfor flytter han? (Why is he moving?)"},{"da":"Hvordan?","en":"How — e.g. Hvordan har han det? (How is he doing?)"},{"da":"Hvilken / Hvilket / Hvilke?","en":"Which — e.g. Hvilken bus tager han? (Which bus does he take?)"},{"da":"Hvor mange?","en":"How many — e.g. Hvor mange børn har han? (How many children does he have?)"},{"da":"Hvor meget?","en":"How much — e.g. Hvor meget koster det? (How much does it cost?)"},{"da":"Hvor længe?","en":"How long — e.g. Hvor længe har han boet her? (How long has he lived here?)"},{"da":"Hvor ofte?","en":"How often — e.g. Hvor ofte træner han? (How often does he exercise?)"},{"da":"Hvor langt?","en":"How far — e.g. Hvor langt er der til stationen? (How far is it to the station?)"},{"da":"Hvor gammel?","en":"How old — e.g. Hvor gammel er han? (How old is he?)"},{"da":"Hvem der?","en":"Who (in subordinate clause) — e.g. Jeg ved ikke, hvem der kommer. (I don't know who is coming.)"},{"da":"Hvis?","en":"Whose — e.g. Hvis bil er det? (Whose car is it?)"},{"da":"Hvad tid?","en":"What time — e.g. Hvad tid kommer han? (What time is he coming?)"},{"da":"Hvad for en / noget?","en":"What kind of — e.g. Hvad for en bil har han? (What kind of car does he have?)"},{"da":"Hvorhen?","en":"Where to — e.g. Hvorhen skal han rejse? (Where is he travelling to?)"},{"da":"Hvorfra?","en":"Where from — e.g. Hvorfra kommer han? (Where does he come from?)"},{"da":"Hvordan går det?","en":"How is it going? — e.g. Hvordan går det med arbejdet? (How is work going?)"}]},{"name":"Mest brugte verber (Most Used Verbs)","entries":[{"da":"at være (nutid: er, datid: var)","en":"to be"},{"da":"at have (nutid: har, datid: havde)","en":"to have"},{"da":"at gøre (nutid: gør, datid: gjorde)","en":"to do"},{"da":"at sige (nutid: siger, datid: sagde)","en":"to say"},{"da":"at gå (nutid: går, datid: gik)","en":"to go / walk"},{"da":"at komme (nutid: kommer, datid: kom)","en":"to come"},{"da":"at se (nutid: ser, datid: så)","en":"to see"},{"da":"at få (nutid: får, datid: fik)","en":"to get"},{"da":"at tage (nutid: tager, datid: tog)","en":"to take"},{"da":"at give (nutid: giver, datid: gav)","en":"to give"},{"da":"at kunne (nutid: kan, datid: kunne)","en":"can / to be able to"},{"da":"at ville (nutid: vil, datid: ville)","en":"to want / will"},{"da":"at skulle (nutid: skal, datid: skulle)","en":"shall / must / to be going to"},{"da":"at måtte (nutid: må, datid: måtte)","en":"may / must"},{"da":"at blive (nutid: bliver, datid: blev)","en":"to become / stay"},{"da":"at bo (nutid: bor, datid: boede)","en":"to live"},{"da":"at arbejde (nutid: arbejder, datid: arbejdede)","en":"to work"},{"da":"at tale (nutid: taler, datid: talte)","en":"to speak"},{"da":"at spise (nutid: spiser, datid: spiste)","en":"to eat"},{"da":"at drikke (nutid: drikker, datid: drak)","en":"to drink"},{"da":"at lave (nutid: laver, datid: lavede)","en":"to make / do"},{"da":"at finde (nutid: finder, datid: fandt)","en":"to find"},{"da":"at tænke (nutid: tænker, datid: tænkte)","en":"to think"},{"da":"at synes (nutid: synes, datid: syntes)","en":"to think / to be of the opinion"},{"da":"at kunne lide (nutid: kan lide, datid: kunne lide)","en":"to like"},{"da":"at elske (nutid: elsker, datid: elskede)","en":"to love"},{"da":"at købe (nutid: køber, datid: købte)","en":"to buy"},{"da":"at bruge (nutid: bruger, datid: brugte)","en":"to use / spend"},{"da":"at læse (nutid: læser, datid: læste)","en":"to read"},{"da":"at skrive (nutid: skriver, datid: skrev)","en":"to write"},{"da":"at høre (nutid: hører, datid: hørte)","en":"to hear"},{"da":"at sove (nutid: sover, datid: sov)","en":"to sleep"},{"da":"at hedde (nutid: hedder, datid: hed)","en":"to be called"},{"da":"at spørge (nutid: spørger, datid: spurgte)","en":"to ask"},{"da":"at svare (nutid: svarer, datid: svarede)","en":"to answer"},{"da":"at hjælpe (nutid: hjælper, datid: hjalp)","en":"to help"},{"da":"at køre (nutid: kører, datid: kørte)","en":"to drive"},{"da":"at rejse (nutid: rejser, datid: rejste)","en":"to travel"},{"da":"at starte (nutid: starter, datid: startede)","en":"to start"},{"da":"at betale (nutid: betaler, datid: betalte)","en":"to pay"},{"da":"at mødes (nutid: mødes, datid: mødtes)","en":"to meet"},{"da":"at lære (nutid: lærer, datid: lærte)","en":"to learn / teach"},{"da":"at forstå (nutid: forstår, datid: forstod)","en":"to understand"},{"da":"at betyde (nutid: betyder, datid: betød)","en":"to mean"},{"da":"at ringe (nutid: ringer, datid: ringede)","en":"to call"},{"da":"at vente (nutid: venter, datid: ventede)","en":"to wait"},{"da":"at åbne (nutid: åbner, datid: åbnede)","en":"to open"},{"da":"at lukke (nutid: lukker, datid: lukkede)","en":"to close"},{"da":"at lægge (nutid: lægger, datid: lagde)","en":"to put / lay"}]},{"name":"Tal og tid (Numbers & Time)","entries":[{"da":"Hvad er klokken?","en":"What time is it?"},{"da":"Hvad tid står han op?","en":"What time does he get up?"},{"da":"Hvad tid går han i seng?","en":"What time does he go to bed?"},{"da":"Hvad tid spiser han morgenmad?","en":"What time does he eat breakfast?"},{"da":"Hvad tid spiser han frokost?","en":"What time does he eat lunch?"},{"da":"Hvad tid spiser han aftensmad?","en":"What time does he eat dinner?"},{"da":"Hvad tid begynder han på arbejde?","en":"What time does he start work?"},{"da":"Hvad tid slutter han på arbejde?","en":"What time does he finish work?"},{"da":"Hvad tid kommer han hjem?","en":"What time does he get home?"},{"da":"Hvornår har han fødselsdag?","en":"When is his birthday?"},{"da":"Hvor gammel er han?","en":"How old is he?"},{"da":"Hvilken dato er det i dag?","en":"What is the date today?"},{"da":"Hvilken dag er det i dag?","en":"What day is it today?"},{"da":"Hvilken måned er det?","en":"What month is it?"},{"da":"Hvilket år er han født?","en":"What year was he born?"},{"da":"Hvilket år flyttede han hertil?","en":"What year did he move here?"},{"da":"Hvad er hans telefonnummer?","en":"What is his phone number?"},{"da":"Hvad er hans husnummer?","en":"What is his house number?"},{"da":"Hvad er hans postnummer?","en":"What is his postcode?"},{"da":"Hvor mange er der i klassen?","en":"How many are there in the class?"},{"da":"Hvor mange dage har han fri?","en":"How many days off does he have?"},{"da":"Hvor mange timer sover han om natten?","en":"How many hours does he sleep at night?"},{"da":"Hvor mange minutter tager det?","en":"How many minutes does it take?"},{"da":"Hvor mange gange om dagen spiser han?","en":"How many times a day does he eat?"},{"da":"Hvor mange gange om ugen træner han?","en":"How many times a week does he exercise?"},{"da":"Hvor mange gange om måneden besøger han sin familie?","en":"How many times a month does he visit his fmly?"},{"da":"Hvor mange penge har han?","en":"How much money does he have?"},{"da":"Hvad koster det?","en":"How much does it cost?"},{"da":"Hvad tjener han om måneden?","en":"What does he earn per month?"},{"da":"Hvor mange kroner bruger han om ugen?","en":"How many kroner does he spend per week?"},{"da":"Hvilken ugedag kan han bedst lide?","en":"Which day of the week does he like best?"},{"da":"Hvilken årstid kan han bedst lide?","en":"Which season does he like best?"},{"da":"Hvornår har han ferie?","en":"When is he on vacation?"},{"da":"Hvornår holder han fri?","en":"When does he have time off?"},{"da":"Hvornår har han sidst været til lægen?","en":"When was he last at the doctor?"},{"da":"Hvornår skal han til tandlægen?","en":"When does he have to go to the dentist?"},{"da":"Hvornår kommer toget?","en":"When does the train arrive?"},{"da":"Hvornår afgår bussen?","en":"When does the bus depart?"},{"da":"Hvor lang tid har han boet i Danmark?","en":"How long has he lived in Denmark?"},{"da":"Hvor lang tid har han lært dansk?","en":"How long has he been learning Danish?"},{"da":"Hvor lang tid tager det at komme på arbejde?","en":"How long does it take to get to work?"},{"da":"Hvad skal han lave i morgen?","en":"What is he going to do tomorrow?"},{"da":"Hvad lavede han i går?","en":"What did he do yesterday?"},{"da":"Hvad skal han lave i næste uge?","en":"What is he going to do next week?"},{"da":"Hvad lavede han i sidste weekend?","en":"What did he do last weekend?"},{"da":"Hvilken dato holder han ferie?","en":"What date is his vacation?"},{"da":"Hvor mange fridage har han om året?","en":"How many days off does he have per year?"},{"da":"Hvad er hans yndlingstal?","en":"What is his favorite number?"},{"da":"Hvor mange sprog taler han?","en":"How many languages does he speak?"},{"da":"Hvor tidligt står han op i weekenden?","en":"How early does he get up on weekends?"}]},{"name":"Korte svar (Short Answers)","entries":[{"da":"Ja, det er jeg / du / han / hun / vi / I / de.","en":""},{"da":"Nej, det er jeg / du / han / hun / vi / I / de ikke.","en":""},{"da":"Ja, det har jeg / du / han / hun / vi / I / de.","en":""},{"da":"Nej, det har jeg / du / han / hun / vi / I / de ikke.","en":""},{"da":"Ja, det kan jeg / du / han / hun / vi / I / de godt.","en":""},{"da":"Nej, det kan jeg / du / han / hun / vi / I / de ikke.","en":""},{"da":"Ja, det vil jeg / du / han / hun / vi / I / de gerne.","en":""},{"da":"Nej, det vil jeg / du / han / hun / vi / I / de ikke.","en":""},{"da":"Ja, det må du / jeg / han / hun / vi / I / de gerne / godt.","en":""},{"da":"Nej, det må du / jeg / han / hun / vi / I / de ikke.","en":""},{"da":"Ja, det skal jeg / du / han / hun / vi / I / de.","en":""},{"da":"Nej, det skal jeg / du / han / hun / vi / I / de ikke.","en":""},{"da":"Ja, det gør jeg / du / han / hun / vi / I / de.","en":""},{"da":"Nej, det gør jeg / du / han / hun / vi / I / de ikke.","en":""}]}];
+
+    const MODULE_URL = "https://esm.sh/piper-tts-web@1.1.2?bundle";
+    const ASSETS_URL = "https://unpkg.com/piper-tts-web@1.1.2/dist/";
+    const MODEL_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/";
+    const VOICE = "da_DK-talesyntese-medium";
+    const CACHE_NAME = "danish-module-1-piper-da-dk-talesyntese-medium-v1";
+    const MODEL_SIZE = 63201294;
+    const sectionSelect = document.querySelector("#section");
+    const startButton = document.querySelector("#start");
+    const pauseButton = document.querySelector("#pause");
+    const nextButton = document.querySelector("#next");
+    const progress = document.querySelector("#progress");
+    const danish = document.querySelector("#danish");
+    const english = document.querySelector("#english");
+    const voiceStatus = document.querySelector("#voice-status");
+    const cacheWarning = document.querySelector("#cache-warning");
+    let enginePromise;
+    let preparation;
+    let generationQueue = Promise.resolve();
+    let runId = 0;
+    let playing = false;
+    let activeAudio;
+    let stopAudio;
+    let deck = [];
+    let current = null;
+    let completed = 0;
+
+    function status(message, error = false) {
+      voiceStatus.textContent = message;
+      voiceStatus.classList.toggle("error", error);
+    }
+
+    function warnCache(error) {
+      console.warn("Could not save the Danish Piper voice in this browser.", error);
+      cacheWarning.hidden = false;
+      cacheWarning.textContent = "The voice could not be saved in this browser; it may need to download again.";
+    }
+
+    function createVoiceProvider() {
+      let cachePromise;
+      const metadata = new Map();
+      const urls = new Map();
+      async function getCache() {
+        if (!cachePromise) {
+          cachePromise = (async () => {
+            if (!("caches" in window)) throw new Error("Cache API is unavailable");
+            return caches.open(CACHE_NAME);
+          })().catch((error) => { warnCache(error); return null; });
+        }
+        return cachePromise;
+      }
+      return {
+        async fetch(url) {
+          if (metadata.has(url)) return metadata.get(url);
+          if (urls.has(url)) return urls.get(url);
+          const cache = await getCache();
+          let response;
+          if (cache) {
+            try { response = await cache.match(url); }
+            catch (error) { warnCache(error); }
+          }
+          if (!response) {
+            response = await fetch(url);
+            if (!response.ok) throw new Error(`Voice download failed (${response.status}).`);
+            if (!url.endsWith(".json") && response.body) {
+              const reader = response.body.getReader();
+              const total = Number(response.headers.get("content-length")) || MODEL_SIZE;
+              let loaded = 0;
+              let lastPercent = -1;
+              const chunks = [];
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                chunks.push(value);
+                loaded += value.byteLength;
+                const percent = Math.min(100, Math.floor(loaded / total * 100));
+                if (percent !== lastPercent) {
+                  status(`Preparing audio: ${percent}%`);
+                  lastPercent = percent;
+                }
+              }
+              response = new Response(new Blob(chunks, { type: "application/octet-stream" }));
+            }
+            if (cache) {
+              try { await cache.put(url, response.clone()); }
+              catch (error) { warnCache(error); }
+            }
+          }
+          if (url.endsWith(".json")) {
+            const value = await response.json();
+            metadata.set(url, value);
+            return value;
+          }
+          const objectUrl = URL.createObjectURL(await response.blob());
+          urls.set(url, objectUrl);
+          return objectUrl;
+        },
+        destroy() {
+          urls.forEach((url) => URL.revokeObjectURL(url));
+          urls.clear();
+          metadata.clear();
+        }
+      };
+    }
+
+    function prepareVoice() {
+      if (!preparation) {
+        status("Preparing audio…");
+        preparation = (async () => {
+          if (!enginePromise) {
+            enginePromise = import(MODULE_URL).then(({ PiperWebEngine, OnnxWebRuntime, PhonemizeWebRuntime, HuggingFaceVoiceProvider }) =>
+              new PiperWebEngine({
+                onnxRuntime: new OnnxWebRuntime({ basePath: `${ASSETS_URL}onnx/`, numThreads: 1 }),
+                phonemizeRuntime: new PhonemizeWebRuntime({ basePath: `${ASSETS_URL}piper/` }),
+                voiceProvider: new HuggingFaceVoiceProvider({ baseUrl: MODEL_BASE, provider: createVoiceProvider() })
+              }));
+          }
+          const engine = await enginePromise;
+          await engine.generate("Hej.", VOICE);
+          status("");
+          return engine;
+        })().catch((error) => {
+          console.error("Could not prepare Danish Piper speech.", error);
+          enginePromise = null;
+          preparation = null;
+          status(`Audio could not be prepared: ${error.message}. Press Start listening to retry.`, true);
+          throw error;
+        });
+      }
+      return preparation;
+    }
+
+    function shuffle(items) {
+      const result = items.slice();
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    }
+
+    function stop() {
+      playing = false;
+      runId++;
+      if (stopAudio) stopAudio();
+      startButton.disabled = false;
+      pauseButton.disabled = true;
+      nextButton.disabled = !current;
+    }
+
+    function resetSection() {
+      stop();
+      deck = shuffle(sections[Number(sectionSelect.value)].entries);
+      current = null;
+      completed = 0;
+      progress.textContent = `Ready · ${deck.length} entries`;
+      danish.textContent = "Press Start listening.";
+      danish.removeAttribute("lang");
+      english.textContent = "";
+      nextButton.disabled = true;
+    }
+
+    function draw() {
+      current = deck.pop() || null;
+      if (!current) {
+        nextButton.disabled = true;
+        progress.textContent = `Section complete · ${completed} entries`;
+        danish.textContent = "Well done!";
+        danish.removeAttribute("lang");
+        english.textContent = "Press Start listening to practise this section again.";
+        return false;
+      }
+      progress.textContent = `Entry ${completed + 1} of ${sections[Number(sectionSelect.value)].entries.length}`;
+      danish.lang = "da";
+      danish.textContent = current.da;
+      english.textContent = current.en || "No English translation in the source.";
+      nextButton.disabled = false;
+      return true;
+    }
+
+    function play(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const audio = new Audio(url);
+        activeAudio = audio;
+        let settled = false;
+        const finish = (error) => {
+          if (settled) return;
+          settled = true;
+          audio.pause();
+          audio.removeAttribute("src");
+          URL.revokeObjectURL(url);
+          if (activeAudio === audio) { activeAudio = null; stopAudio = null; }
+          if (error) reject(error); else resolve();
+        };
+        stopAudio = () => finish();
+        audio.addEventListener("ended", () => finish(), { once: true });
+        audio.addEventListener("error", () => finish(new Error("Audio playback failed")), { once: true });
+        audio.play().catch(finish);
+      });
+    }
+
+    async function run() {
+      playing = true;
+      const id = ++runId;
+      startButton.disabled = true;
+      pauseButton.disabled = false;
+      try {
+        const engine = await prepareVoice();
+        while (id === runId && playing) {
+          if (!current && !draw()) { stop(); break; }
+          const text = current.da;
+          const generation = generationQueue.then(() => id === runId ? engine.generate(text, VOICE) : null);
+          generationQueue = generation.catch(() => {});
+          const result = await generation;
+          if (id !== runId) return;
+          for (let i = 0; i < 2; i++) {
+            await play(result.file);
+            if (id !== runId) return;
+            await new Promise((resolve) => setTimeout(resolve, 900));
+            if (id !== runId) return;
+          }
+          completed++;
+          current = null;
+        }
+      } catch (error) {
+        if (id !== runId) return;
+        console.error("Danish speech failed.", error);
+        stop();
+        status(`Speech failed: ${error.message}. Press Start listening to retry.`, true);
+      }
+    }
+
+    sections.forEach((section, index) => {
+      const option = document.createElement("option");
+      option.value = index;
+      option.textContent = `${section.name} (${section.entries.length})`;
+      sectionSelect.append(option);
+    });
+    sectionSelect.addEventListener("change", resetSection);
+    startButton.addEventListener("click", () => {
+      if (!current && !deck.length) resetSection();
+      run();
+    });
+    pauseButton.addEventListener("click", () => { stop(); status("Paused. Press Start listening to repeat the current entry."); });
+    nextButton.addEventListener("click", () => {
+      const wasPlaying = playing;
+      stop();
+      if (current) { completed++; current = null; }
+      if (draw() && wasPlaying) run();
+    });
+    resetSection();
+    prepareVoice().catch(() => {});
+  </script>
+</body>
+</html>
