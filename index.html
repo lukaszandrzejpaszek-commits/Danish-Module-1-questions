@@ -34,6 +34,9 @@
     .module-header { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 1rem; }
     .module-header h2 { margin: 0; min-width: 0; }
     #back-modules { flex-shrink: 0; }
+    .order-mode .intro { margin-bottom: 0; }
+    .order-mode #voice-status:empty { min-height: 0; margin: 0; }
+    #order-card { margin-top: .75rem; }
     .words { display: flex; flex-wrap: wrap; gap: .5rem; min-height: 3.2rem; padding: .6rem; border: 1px dashed #aebfb4; border-radius: .6rem; }
     .words button { padding: .45rem .7rem; }
     .word-label { margin: 1rem 0 .4rem; font-size: .9rem; font-weight: 700; }
@@ -501,6 +504,7 @@
           sectionIndex = index;
           modules.hidden = true;
           practiceControls.hidden = false;
+          practiceControls.classList.toggle("order-mode", mode === "order");
           listeningControls.hidden = mode === "order";
           listeningCard.hidden = mode === "order";
           orderCard.hidden = mode !== "order";
