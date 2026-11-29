@@ -384,7 +384,8 @@
     }
 
     function generate(engine, text, id) {
-      const generation = generationQueue.then(() => id === runId ? engine.generate(text, VOICE) : null);
+      const spokenText = text.replace(/\s*\/\s*/g, " ");
+      const generation = generationQueue.then(() => id === runId ? engine.generate(spokenText, VOICE) : null);
       generationQueue = generation.catch(() => {});
       return generation;
     }
