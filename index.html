@@ -32,6 +32,9 @@
     .choices button { text-align: left; }
     .home-choices { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
     .home-choices button { text-align: center; padding: 1.4rem; font-size: 1.2rem; }
+    .order-mode .module-header { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 1rem; }
+    .order-mode .module-header h2 { margin: 0; min-width: 0; }
+    .order-mode #back-modules { flex-shrink: 0; }
     .words { display: flex; flex-wrap: wrap; gap: .5rem; min-height: 3.2rem; padding: .6rem; border: 1px dashed #aebfb4; border-radius: .6rem; }
     .words button { padding: .45rem .7rem; }
     .word-label { margin: 1rem 0 .4rem; font-size: .9rem; font-weight: 700; }
@@ -60,8 +63,10 @@
       <div id="module-list" class="choices"></div>
     </section>
     <section id="practice-controls" class="panel" aria-label="Practice controls" hidden>
-      <button id="back-modules" class="secondary" type="button" aria-label="Back to modules">Back</button>
-      <h2 id="module-title" tabindex="-1"></h2>
+      <div class="module-header">
+        <button id="back-modules" class="secondary" type="button" aria-label="Back to modules">Back</button>
+        <h2 id="module-title" tabindex="-1"></h2>
+      </div>
       <p id="intro" class="intro"></p>
       <div id="listening-controls" class="controls">
         <button id="start" type="button">Start listening</button>
@@ -500,6 +505,7 @@
           sectionIndex = index;
           modules.hidden = true;
           practiceControls.hidden = false;
+          practiceControls.classList.toggle("order-mode", mode === "order");
           listeningControls.hidden = mode === "order";
           listeningCard.hidden = mode === "order";
           orderCard.hidden = mode !== "order";
