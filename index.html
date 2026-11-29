@@ -311,8 +311,26 @@
       nextButton.disabled = true;
     }
 
+    function listeningEntry(entry) {
+      let { da, en } = entry;
+      const choose = (options) => options[Math.floor(Math.random() * options.length)];
+      const chooseWords = (match) => choose(match.split(/\s*\/\s*/));
+
+      da = da.replace(/\b(?:jeg|du|han|hun|vi|I|de)(?:\s*\/\s*(?:jeg|du|han|hun|vi|I|de))+\b/g, chooseWords);
+      da = da.replace(/\bgerne\s*\/\s*godt\b/g, chooseWords);
+      da = da.replace(/\bHvilken\s*\/\s*Hvilket\s*\/\s*Hvilke\b/g, chooseWords);
+      da = da.replace(/\ben\s*\/\s*noget\b/g, chooseWords);
+      if (da.includes("om dagen/om ugen")) {
+        const index = Math.floor(Math.random() * 2);
+        da = da.replace("om dagen/om ugen", ["om dagen", "om ugen"][index]);
+        en = en.replace("per day/per week", ["per day", "per week"][index]);
+      }
+      return { ...entry, da, en };
+    }
+
     function draw() {
-      current = deck.pop() || null;
+      const entry = deck.pop();
+      current = entry ? listeningEntry(entry) : null;
       if (!current) {
         nextButton.disabled = true;
         progress.textContent = `Section complete · ${completed} entries`;
